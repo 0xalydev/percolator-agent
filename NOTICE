@@ -1,0 +1,14 @@
+percolator-agent
+Copyright 2026 0xalydev
+
+This repository contains files derived from aeyakovenko/percolator-lean
+(Copyright 2026 percolator-lean contributors, Apache License 2.0), commit 8504f03c:
+
+  svm-tests/src/world.rs
+  svm-tests/src/new_market.rs
+  svm-tests/src/amm.rs
+  svm-tests/src/lib.rs (the helpers)
+  svm-tests/Cargo.toml, svm-tests/Cargo.lock
+
+Changes: the paths of the Percolator checkout and of this repository's build, the list of test modules, and a
+crate-level allow(dead_code).
