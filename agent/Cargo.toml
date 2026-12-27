@@ -1,0 +1,8 @@
+[package]
+name = "percolator-agent"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+description = "The off-chain side of the desk: read it, decide a quote, build the SetQuote instruction."
+
+[dependencies]

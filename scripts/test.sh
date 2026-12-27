@@ -25,4 +25,5 @@ export PERCOLATOR_LEAN
 
 echo "$CORE_SHA  $PERCOLATOR_LEAN/build/percolator.so" | sha256sum -c
 (cd build && sha256sum -c SHA256SUMS)
+(cd agent && cargo test)
 (cd svm-tests && cargo test --release -- --nocapture)

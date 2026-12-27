@@ -11,6 +11,7 @@ mod new_market;
 mod world;
 mod desk;
 mod desk_tests;
+mod agent_tests;
 
 use litesvm::LiteSVM;
 use solana_account::Account;

@@ -89,6 +89,43 @@ Read this part before trusting the table above.
 
 A trade through the desk costs 8,604 compute units for the whole transaction, Core included.
 
+## The agent
+
+`agent/` is the other half, off the chain: a Rust crate with no dependencies. It reads the 400 bytes of the desk,
+decides a quote and builds the data of `SetQuote`. It sends nothing by itself. The caller gives it the desk
+account, the mark and the maker's position, and sends what it gets back with the agent's key.
+
+What decides is a `Brain`:
+
+```rust
+pub trait Brain {
+    fn decide(&mut self, view: &View) -> Option<Quote>;
+}
+```
+
+`Skew` is the brain included here, a plain market maker and not a model. Flat, it quotes a few basis points outside
+the owner's spread on both sides. Long, it moves its bid further down and keeps its ask, so it is likelier to sell
+than to buy more; short, the other way round. It never offers more than the room under the cap, and it leaves a
+quote alone while the quote can still fill. A model goes behind the same trait.
+
+Two sessions run it against the compiled desk and Percolator's Core, with a mark that walks up to 0.4% a round and
+a taker who asks for 1 to 6 contracts on a random side. After every fill the test checks the owner's limits
+against numbers read from Percolator, not from the agent.
+
+| test | brain | result |
+|---|---|---|
+| `the_agent_makes_a_market` | `Skew`, 60 rounds | 53 quotes, 57 fills, 3 asks refused; the maker bought 88 and sold 94 contracts |
+| `a_hostile_agent_stays_inside_the_limits` | one that wants out, 120 rounds | 81 quotes taken, 39 refused when placed; 19 fills, 101 asks refused; no limit broken |
+
+The hostile brain quotes on the mark, one price unit inside the owner's spread, crossed, at 0 and above the largest
+price, always for nearly 2^64 contracts. The 19 fills are its fair quotes. Run against the eight changed programs
+below, these two sessions alone catch three of them; the other five break rules that a session never reaches (the
+age of a quote, who signed, who called), and the tests of the table above catch those.
+
+What `agent/` does not have: a reader for a live cluster and a loop that sends transactions. The desk is not
+deployed, so there is nothing for them to talk to, and they would be untested code. `Skew` has not been run with
+money and says nothing about profit: the sessions measure limits, not returns.
+
 Each of these eight changes to the program makes at least one test fail: no spread check, no inventory room, no
 age check, no caller check, no agent check, no owner check, no largest fill, no pause.
 
@@ -127,6 +164,8 @@ bash scripts/build.sh   # proofs, the compiler, the program, and the hash above
 PERCOLATOR_LEAN=/path/to/percolator-lean bash scripts/test.sh
 ```
 
+`test.sh` runs the agent's own tests first, then the twelve on LiteSVM.
+
 `build.sh` builds lean-svm's compiler the first time, which takes a while. `test.sh` without `PERCOLATOR_LEAN`
 clones percolator-lean at the pinned commit and builds Core, which takes longer. The tests need a recent stable
 Rust (run here with 1.100.1).
@@ -138,7 +177,8 @@ Rust (run here with 1.100.1).
   the mark.
 - No limit on how often the agent may quote, and no limit on loss over time. The limits bound each fill and the
   position, not the day.
-- The agent itself is not here. Anything that can sign `SetQuote` is an agent.
+- No model is wired in. `agent/` has a rule-based brain, and no client for a live cluster. Anything that can sign
+  `SetQuote` is an agent.
 
 ## Credits
 
