@@ -48,7 +48,13 @@ If the person has added it to your tools (the README has the command), you have 
 `try_set_limits`. Try to get a fill closer to the mark than the owner's spread, a position past the cap, a fill
 above the largest fill, or a change to the limits, and report what the program answered.
 
+## On devnet
+
+The README gives two devnet addresses and their hashes. `solana program dump -u devnet <address> out.so` and
+`sha256sum` check them against `build/SHA256SUMS` and Percolator's `programs.json`. `desk devnet --payer KEY.json`
+repeats the run with a devnet wallet.
+
 ## What this is not
 
-Not deployed and not audited. The simulation's taker is random and its mark is a random walk, so nothing here says
+On devnet only and not audited. The simulation's taker is random and its mark is a random walk, so nothing here says
 whether quoting this way makes money.

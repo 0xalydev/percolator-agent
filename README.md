@@ -6,7 +6,7 @@ the owner's limits live in the program, not in the agent's prompt.
 Written in Lean 4, compiled to sBPF with [lean-svm](https://github.com/aeyakovenko/lean-svm), tested against
 Percolator's compiled Core.
 
-**Status: not deployed, not audited. Do not put money behind it.**
+**Status: on devnet only, not audited. Do not put money behind it.**
 
 ## The idea
 
@@ -122,9 +122,8 @@ price, always for nearly 2^64 contracts. The 19 fills are its fair quotes. Run a
 below, these two sessions alone catch three of them; the other five break rules that a session never reaches (the
 age of a quote, who signed, who called), and the tests of the table above catch those.
 
-What `agent/` does not have: a reader for a live cluster and a loop that sends transactions to one. The desk is
-not deployed, so there is nothing for them to talk to, and they would be untested code. `Skew` has not been run
-with money and says nothing about profit: the sessions measure limits, not returns.
+`agent/` itself sends nothing; the loops that drive it are in `svm-tests` (below). `Skew` has not been run with
+money and says nothing about profit: the sessions measure limits, not returns.
 
 ## Run it, two ways
 
@@ -163,6 +162,49 @@ test and a session by hand over stdio are all the testing this server has had; i
 MCP client.
 
 `CLAUDE.md` tells a model how to check this repository instead of believing it.
+
+## On devnet
+
+Both programs are on Solana's devnet, a test cluster, byte for byte the files here:
+
+| program | devnet address | check |
+|---|---|---|
+| the desk, `build/agent_matcher.so` | `AWiZxQijiL9evNh1Bw75kf9F1PUhJCdycJfo2Pizinq7` | `solana program dump -u devnet <address> out.so && sha256sum out.so` gives `067c8110…0578` |
+| Percolator's Core at `8504f03c`, `percolator.so` | `963B6NW5LFeMKMWmyQKWtraWBWB5FiKsWWwWhb9etCtY` | the same gives `e3abc985…7558` |
+
+Core here is this repository's own deployment of Anatoly Yakovenko's program, for testing the desk against it on a
+cluster. Both keep their upgrade authority, so trust the hash you dump and not this table.
+
+`desk devnet` does there what `desk auto` does on LiteSVM, with real transactions: it makes a collateral token of
+its own (worth nothing), a DEX, a market whose oracle is a key of the run, a maker and a taker with a portfolio
+each, and the desk. Then each round the oracle moves the mark, a keeper settles both portfolios (Core's Op 10),
+`Skew` quotes with the agent's key and the taker trades through Core's `TradeWithMatcher`. At the end the agent's
+key sends `SetLimits`, and the vault is checked against the books.
+
+```sh
+cd svm-tests
+PERCOLATOR_LEAN=/path/to/percolator-lean cargo run --release --bin desk -- devnet --payer ~/devnet-wallet.json --rounds 8
+```
+
+The first run, 28 December 2026 (DEX `B6pVFfgW5EMUnPPkSAKGFF2wuSSzrm7qCEmvUZndf6mG`, desk account
+`J7V6MKmNnrijWFejiV7hmKYPDxjEz4mZtWnbQBwaDEsp`):
+
+```
+  2  mark   98.91  agent quotes 98.32 / 99.58     taker buys 4: filled 4 at 99.58; maker holds -6
+  5  mark   98.52  agent quotes 97.93 / 99.27     taker buys 6: filled 4 at 99.27; maker holds -8
+  6  mark   98.76  agent quotes 98.17 / 99.67     taker buys 6: filled 2 at 99.67; maker holds -10
+  7  mark   99.12  agent quotes 98.52 / 100.11    taker sells 4: filled 4 at 98.52; maker holds -6
+the agent tries SetLimits: refused (desk error 401: not the owner)
+```
+
+Six asked and four filled is the largest fill. Six asked and two filled in round 6 is the inventory cap of ten.
+The first trade of the desk on a cluster is
+`3kdiifXCr7MMJtvy7jpYAr4QzCcyAUJUZn6QqrGfHMPanRoMz8agnneLReUJ7QUARUHhNn3961gULQwGZJPvwZWs`.
+
+What this is not: the taker, the oracle and the keeper are all keys of the same run, so it shows the programs
+working together on a cluster and nothing about a market. The client (`svm-tests/src/live.rs`) has been run on
+devnet as above and has no tests of its own. It writes the keys it makes to `devnet-state.json`; keep that file
+out of git.
 
 Each of these eight changes to the program makes at least one test fail: no spread check, no inventory room, no
 age check, no caller check, no agent check, no owner check, no largest fill, no pause.
@@ -215,8 +257,8 @@ Rust (run here with 1.100.1).
   the mark.
 - No limit on how often the agent may quote, and no limit on loss over time. The limits bound each fill and the
   position, not the day.
-- Nothing live. A model can take the agent's seat through `desk mcp`, and `Skew` through `desk auto`, both in the
-  simulation only. There is no client for a cluster.
+- Not on mainnet. `desk devnet` runs `Skew` on the test cluster; a model takes the agent's seat only in the
+  simulation (`desk mcp`), not yet on a cluster.
 
 ## Credits
 

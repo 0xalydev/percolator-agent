@@ -11,6 +11,7 @@ mod world;
 mod desk;
 pub mod sim;
 pub mod mcp;
+pub mod live;
 #[cfg(test)]
 mod desk_tests;
 #[cfg(test)]
