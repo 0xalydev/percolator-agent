@@ -6,7 +6,7 @@ the owner's limits live in the program, not in the agent's prompt.
 Written in Lean 4, compiled to sBPF with [lean-svm](https://github.com/aeyakovenko/lean-svm), tested against
 Percolator's compiled Core.
 
-**Status: on devnet only, not audited. Do not put money behind it.**
+**Status: on devnet only. No third-party audit. The decision rules are machine-checked in Lean (27 theorems, no sorry); the rest is tested against Percolator's Core. Do not put money behind it.**
 
 ## The idea
 
