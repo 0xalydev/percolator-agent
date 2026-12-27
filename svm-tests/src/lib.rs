@@ -2,15 +2,18 @@
 //!
 //! `world.rs`, `new_market.rs`, `amm.rs` and the helpers in this file are from the `svm-runner` of
 //! aeyakovenko/percolator-lean (Apache-2.0), with the paths changed and the parts for other programs removed.
-//! `desk.rs` and `desk_tests.rs` are this repository's.
-#![cfg(test)]
+//! `desk.rs`, `sim.rs`, `mcp.rs` and the tests are this repository's.
 #![allow(dead_code)]
 
 mod amm;
 mod new_market;
 mod world;
 mod desk;
+pub mod sim;
+pub mod mcp;
+#[cfg(test)]
 mod desk_tests;
+#[cfg(test)]
 mod agent_tests;
 
 use litesvm::LiteSVM;

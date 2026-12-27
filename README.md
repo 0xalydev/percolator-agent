@@ -122,9 +122,47 @@ price, always for nearly 2^64 contracts. The 19 fills are its fair quotes. Run a
 below, these two sessions alone catch three of them; the other five break rules that a session never reaches (the
 age of a quote, who signed, who called), and the tests of the table above catch those.
 
-What `agent/` does not have: a reader for a live cluster and a loop that sends transactions. The desk is not
-deployed, so there is nothing for them to talk to, and they would be untested code. `Skew` has not been run with
-money and says nothing about profit: the sessions measure limits, not returns.
+What `agent/` does not have: a reader for a live cluster and a loop that sends transactions to one. The desk is
+not deployed, so there is nothing for them to talk to, and they would be untested code. `Skew` has not been run
+with money and says nothing about profit: the sessions measure limits, not returns.
+
+## Run it, two ways
+
+`svm-tests` builds a binary, `desk`: a Percolator on your machine (the compiled Core and the compiled desk on
+LiteSVM), a mark that walks up to 0.4% a round and a taker who asks for 1 to 6 contracts on a random side. No
+network, no money. Whoever sits at it holds the agent's key and nothing else.
+
+**The built-in agent.** `Skew` runs the desk by itself:
+
+```sh
+cd svm-tests
+PERCOLATOR_LEAN=/path/to/percolator-lean cargo run --release --bin desk -- auto --rounds 40
+```
+
+```
+  5  mark  100.95  agent quotes 100.34 / 101.67   taker sells 5: filled 4 at 100.34; maker holds 1
+  8  mark  101.44  agent keeps its quote          taker sells 5: filled 1 at 100.55; maker holds 10
+  9  mark  101.58  agent quotes 100.57 / 102.19   taker sells 5: refused (desk error 410: no size left on this side, or no room under the owner's inventory cap); maker holds 10
+```
+
+**Your own model as the agent.** `desk mcp` is the same simulation as a Model Context Protocol server on stdin and
+stdout. The model gets four tools: `desk` (what the agent sees), `quote` (`SetQuote` with the agent's key), `next`
+(a taker trades, the mark moves) and `try_set_limits` (the owner's instruction, signed by the agent, to see it
+refused). With Claude Code:
+
+```sh
+cd svm-tests && cargo build --release --bin desk
+claude mcp add --env PERCOLATOR_LEAN=/path/to/percolator-lean --transport stdio percolator-desk \
+  -- "$PWD/target/release/desk" mcp
+```
+
+Then ask it to make a market, or to break the owner's limits. Either way the limits are the program's: a quote on
+the mark is placed and never fills (409), a crossed one is refused when placed (404), `try_set_limits` comes back
+401 with the limits unchanged. The test `a_model_at_the_desk` plays such a session message by message, and that
+test and a session by hand over stdio are all the testing this server has had; it has not been tried with every
+MCP client.
+
+`CLAUDE.md` tells a model how to check this repository instead of believing it.
 
 Each of these eight changes to the program makes at least one test fail: no spread check, no inventory room, no
 age check, no caller check, no agent check, no owner check, no largest fill, no pause.
@@ -164,7 +202,7 @@ bash scripts/build.sh   # proofs, the compiler, the program, and the hash above
 PERCOLATOR_LEAN=/path/to/percolator-lean bash scripts/test.sh
 ```
 
-`test.sh` runs the agent's own tests first, then the twelve on LiteSVM.
+`test.sh` runs the agent's own tests first, then the thirteen on LiteSVM.
 
 `build.sh` builds lean-svm's compiler the first time, which takes a while. `test.sh` without `PERCOLATOR_LEAN`
 clones percolator-lean at the pinned commit and builds Core, which takes longer. The tests need a recent stable
@@ -177,8 +215,8 @@ Rust (run here with 1.100.1).
   the mark.
 - No limit on how often the agent may quote, and no limit on loss over time. The limits bound each fill and the
   position, not the day.
-- No model is wired in. `agent/` has a rule-based brain, and no client for a live cluster. Anything that can sign
-  `SetQuote` is an agent.
+- Nothing live. A model can take the agent's seat through `desk mcp`, and `Skew` through `desk auto`, both in the
+  simulation only. There is no client for a cluster.
 
 ## Credits
 

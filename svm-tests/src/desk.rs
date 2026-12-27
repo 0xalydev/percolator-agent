@@ -33,7 +33,7 @@ pub(crate) mod no {
 
 /// What the owner sets.
 #[derive(Clone, Copy)]
-pub(crate) struct Limits {
+pub struct Limits {
     /// Most contracts the maker may hold, long or short.
     pub cap: u64,
     /// Least distance of a fill from the mark, in basis points, on the maker's side.
