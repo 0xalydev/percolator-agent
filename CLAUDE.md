@@ -21,7 +21,7 @@ PERCOLATOR_LEAN=/path/to/percolator-lean bash scripts/test.sh    # 3
 
 `build.sh` needs `elan`/`lake`. It builds the proofs, builds lean-svm's compiler (slow the first time), compiles the
 program and ends with `sha256sum -c`. `test.sh` needs a stable Rust and a checkout of aeyakovenko/percolator-lean at
-`8504f03c` with `build/percolator.so` in it; without `PERCOLATOR_LEAN` it makes that checkout itself and builds
+`e0653a79` with `build/percolator.so` in it; without `PERCOLATOR_LEAN` it makes that checkout itself and builds
 Core, which is long. It checks Core's hash before it runs anything.
 
 Things worth doing beyond the two scripts:

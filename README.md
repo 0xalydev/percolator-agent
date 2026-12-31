@@ -64,14 +64,19 @@ Read this part before trusting the table above.
   shipped ELF). Its read-bounds certificate is **not** obtained for this program (nor for Core at this commit).
 - The spread is measured against Core's mark. If the mark is wrong, the spread is around a wrong number. The desk
   refuses when Core flags the price as old, and that is all it knows.
+- The desk does not see funding. Somebody can pile it up in a nearly empty market and hand the desk the side that owes
+  it (percolator-lean #461). `premium_tests.rs` does that on the terms of the BTC market on mainnet: at most ten times
+  the funding cap plus one wait can be owed, 50.6 bps there. An owner's spread of 50 bps ends $0.25 down on $1,000, one
+  of 55 bps ends $0.25 up. So keep `halfSpread` above ten times the funding cap plus the fee. That is a test, not a
+  theorem.
 - The inventory cap uses the position that Core puts in the request. The desk only answers when the running
   top-level instruction is `TradeWithMatcher` of the Percolator program the owner named, for this portfolio and this
   desk (the same check as Percolator's limit book), so the number is Core's and not a caller's.
 
 ## What is tested
 
-`svm-tests` runs the compiled desk with Percolator's compiled Core (percolator-lean at `8504f03c`,
-`percolator.so` sha256 `e3abc985…7558`) on LiteSVM with mainnet's features. The harness is Percolator's own
+`svm-tests` runs the compiled desk with Percolator's compiled Core (percolator-lean at `e0653a79`,
+31 Dec 2026, `percolator.so` sha256 `1c5840cd…3eca`, the hash in its `programs.json`) on LiteSVM with mainnet's features. The harness is Percolator's own
 `svm-runner`.
 
 | test | shows |
@@ -87,7 +92,7 @@ Read this part before trusting the table above.
 | `only_core_is_answered` | a direct call with a made-up request is refused and the desk is unchanged |
 | `a_desk_is_made_once` | bad limits, a second init, a wrong size |
 
-A trade through the desk costs 8,604 compute units for the whole transaction, Core included.
+A trade through the desk costs 8,666 compute units for the whole transaction, Core included.
 
 ## The agent
 
