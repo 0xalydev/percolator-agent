@@ -5,8 +5,8 @@
 # Without PERCOLATOR_LEAN the checkout is made in ./percolator-lean and Core is built there (long).
 set -euo pipefail
 cd "$(dirname "$0")/.."
-PIN=8504f03c
-CORE_SHA=e3abc9852d6e4184e9deaf48ac1e851b7a0a1b28b842ab722f415bf541bd7558
+PIN=e0653a79
+CORE_SHA=1c5840cd5428aad17eadea6dc330c897bf655125bdcfa628acbbe32855333eca
 
 if [ -z "${PERCOLATOR_LEAN:-}" ]; then
   PERCOLATOR_LEAN="$PWD/percolator-lean"
